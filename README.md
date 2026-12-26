@@ -111,14 +111,22 @@ Crea el archivo `.env` con las variables indicadas arriba y ejecuta:
 docker compose -f docker-compose.yml up -d --build
 ```
 
-Servicios y puertos:
+Servicios, redes y puertos:
 
-| Servicio | URL / puerto |
-|---|---|
-| API Spring Boot | http://localhost:8090 |
-| MongoDB | `localhost:27017` |
-| Prometheus | http://localhost:9090 |
-| Grafana | http://localhost:3000 |
+| Servicio | Red | Acceso desde el host |
+|---|---|---|
+| API Spring Boot | `backend` + `monitoring` | http://localhost:8090 (publicado, accesible desde el exterior) |
+| Grafana | `monitoring` | http://localhost:3000 (publicado solo en `127.0.0.1`) |
+| Prometheus | `monitoring` | interno: `prometheus:9090` (sin publicar) |
+| MongoDB | `backend` (interna) | interno: `mongodb:27017` (sin publicar) |
+
+`backend` es una red `internal: true` (sin salida a internet): MongoDB y la app se comunican por ella. Prometheus vive solo en `monitoring` y scrapea la app en `spring-mongo-demo:8080`; Grafana consulta Prometheus por `prometheus:9090`. Ningún otro puerto sale del host.
+
+Para consultar Prometheus sin publicarlo:
+
+```bash
+docker compose -f docker-compose.yml exec prometheus wget -qO- 'http://localhost:9090/api/v1/targets'
+```
 
 > **Importante:** en el directorio existen `compose.yml` (devcontainer) y `docker-compose.yml` (stack completo). Docker Compose elige `compose.yml` por defecto, así que indica siempre el archivo con `-f docker-compose.yml`.
 >
@@ -147,7 +155,7 @@ Existe una configuración local de devcontainer en `.devcontainer/devcontainer.j
 
 ## API REST
 
-La URL base es `http://localhost:8080` en local y `http://localhost:8090` con `docker-compose.yml`.
+La URL base es `http://localhost:8080` en local y `http://localhost:8090` con `docker-compose.yml` (único puerto de la API publicado en el host). Dentro de la red de Compose la API queda en `http://spring-mongo-demo:8080`.
 
 | Método | Ruta | Descripción | Cuerpo |
 |---|---|---|---|

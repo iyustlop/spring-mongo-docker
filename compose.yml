@@ -23,10 +23,11 @@ services:
     depends_on:
       - mongodb
     
-    # Expose ports for the app and debugging
-    ports:
-      - "8080:8080" # Spring Boot app
-      - "5005:5005" # Java debug
+    # Puertos internos (no publicados en el host). VS Code los reenvía al host
+    # mediante `forwardPorts` de .devcontainer/devcontainer.json.
+    expose:
+      - "8080" # Spring Boot app
+      - "5005" # Java debug
 
     # Set environment variables for the application to connect to mongo
     environment:
@@ -40,8 +41,8 @@ services:
     # Fijado: mongo:latest (26.04) y 8.0 no arrancan en kernels 6.19.0–7.0.13
     # (SERVER-121912). 8.2 sí; misma versión que usan los *IT.
     image: mongo:8.2
-    ports:
-      - '27017:27017'
+    expose:
+      - '27017'
     volumes:
       - mongodb-data:/data/db
 

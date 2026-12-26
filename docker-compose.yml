@@ -1,18 +1,32 @@
-networks:
-  monitoring:
-    driver: bridge
+# Redes:
+#   - backend    (interna): mongodb + spring-mongo-demo. Sin salida a internet ni puertos publicados.
+#   - monitoring (bridge):  prometheus + grafana + spring-mongo-demo, para que Prometheus
+#                           pueda scrapear /actuator/prometheus por nombre de servicio.
+# Puertos publicados en el host (solo lo imprescindible):
+#   - spring-mongo-demo:8090 -> 8080  (API, accesible desde el exterior)
+#   - grafana:3000 -> 3000 solo en 127.0.0.1 (UI de métricas)
+# Prometheus y MongoDB quedan solo en la red interna.
 
 volumes:
   mongodb: {}
   prometheus_data: {}
   grafana-data: {}
 
+networks:
+  backend:
+    driver: bridge
+    internal: true
+  monitoring:
+    driver: bridge
+
 services:
   mongodb:
     image: mongo:8.2
     container_name: manufacturer_mongo
-    ports:
-      - '27017:27017'
+    networks:
+      - backend
+    expose:
+      - '27017'
     environment:
       - MONGO_INITDB_ROOT_USERNAME=${MONGODB_USER}
       - MONGO_INITDB_ROOT_PASSWORD=${MONGODB_PASSWORD}
@@ -24,10 +38,13 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
+
   prometheus:
     image: prom/prometheus:latest
     user: 1000:1000
     container_name: prometheus
+    networks:
+      - monitoring
     volumes:
       - ./src/main/resources/prometheus.yml:/etc/prometheus/prometheus.yml
       - ./prometheus_data:/prometheus
@@ -37,15 +54,15 @@ services:
       - '--web.console.libraries=/etc/prometheus/console_libraries'
       - '--web.console.templates=/etc/prometheus/consoles'
       - '--web.enable-lifecycle'
-    ports:
-      - 9090:9090
-    networks:
-      - monitoring
+    expose:
+      - '9090'
 
   grafana:
     image: grafana/grafana:latest
+    networks:
+      - monitoring
     ports:
-      - 3000:3000
+      - '127.0.0.1:3000:3000'
     restart: unless-stopped
     volumes:
       - ./grafana/provisioning/datasources:/etc/grafana/provisioning/datasources
@@ -55,8 +72,11 @@ services:
     image: iyustlop/spring-mongo-demo:0.0.2
     build: .
     container_name: "springboot-mongodb"
+    networks:
+      - backend
+      - monitoring
     ports:
-    - 8090:8080
+      - '8090:8080'
     depends_on:
       mongodb:
         condition: service_healthy
@@ -68,5 +88,3 @@ services:
       # Spring Boot 4 usa spring.mongodb.* (spring.data.mongodb.* ya no se enlaza).
       - SPRING_MONGODB_URI=mongodb://${MONGODB_USER}:${MONGODB_PASSWORD}@mongodb:27017/${MONGODB_DATABASE}?authSource=admin
       - SPRING_MONGODB_DATABASE=${MONGODB_DATABASE}
-    links:
-      - prometheus

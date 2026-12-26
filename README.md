@@ -228,11 +228,14 @@ Los tests de integración pueden tardar más la primera vez porque descargan la 
 
 ## Observabilidad
 
-- **Actuator**: `http://localhost:8080/actuator` expone todos los endpoints, incluido `/actuator/prometheus`.
-- **Prometheus**: se configura con `src/main/resources/prometheus.yml` y scrapea `/actuator/prometheus`.
-- **Grafana**: disponible en `http://localhost:3000` cuando se levanta `docker-compose.yml`.
+- **Actuator**: `http://localhost:8080/actuator` expone todos los endpoints, incluido `/actuator/prometheus`. La app se identifica como `spring.application.name=manufacturer` y todas las métricas llevan la etiqueta `application="manufacturer"`; `http.server.requests` publica histograma (`percentiles-histogram`) para calcular percentiles.
+- **Prometheus**: se configura con `src/main/resources/prometheus.yml` y scrapea `/actuator/prometheus` en `spring-mongo-demo:8080`, además de monitorizarse a sí mismo (`job=prometheus`).
+- **Alertas**: `src/main/resources/alert-rules.yml` define `HighLatency`: p95 de latencia HTTP > 300 ms durante 1 minuto (`severity=warning`). Se evalúa cada 15 s y se consulta en `http://prometheus:9090/rules` (o `/api/v1/alerts`).
+- **Grafana**: `http://localhost:3000` (publicado solo en `127.0.0.1`, `admin/admin` por defecto). El datasource `Prometheus` (`uid=prometheus`, `http://prometheus:9090`, default) y el dashboard `Manufacturer` (peticiones/s, errores 5xx, latencia p95/p99, heap JVM, pausa de GC) se aprovisionan por archivos desde `grafana/provisioning/` y `grafana/dashboards/manufacturer.json` (montados en solo lectura).
 
-> En `prometheus.yml` el target está fijado a `192.168.1.105:8080`. Ajústalo a `localhost:8080` o al nombre del servicio (`spring-mongo-demo:8080`) según dónde se ejecute. El directorio `grafana/provisioning/datasources` referenciado en `docker-compose.yml` no está incluido en el repositorio, por lo que Grafana arranca sin datasource preconfigurado.
+> En `prometheus.yml` el target es `spring-mongo-demo:8080`, el nombre del servicio en `docker-compose.yml`. Si ejecutas Prometheus fuera de Compose, cámbialo a `localhost:8080`.
+>
+> Las imágenes de monitorización están fijadas: `prom/prometheus:v3.9.1` y `grafana/grafana:12.3.2`, ambas con `healthcheck` (Grafana espera a que Prometheus esté sano).
 
 ## Imagen Docker
 

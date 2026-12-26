@@ -1,0 +1,17 @@
+groups:
+  - name: manufacturer-latency
+    rules:
+      - alert: HighLatency
+        # p95 de latencia HTTP por encima de 300 ms (requiere percentiles-histogram
+        # activado para http.server.requests en application.yml)
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le) (rate(http_server_requests_seconds_bucket{application="manufacturer"}[5m]))
+          ) > 0.3
+        for: 1m
+        labels:
+          severity: warning
+          application: manufacturer
+        annotations:
+          summary: "Latencia p95 superior a 300 ms en manufacturer"
+          description: "La latencia p95 de HTTP en manufacturer es {{ $value | humanizeDuration }} (umbral 300 ms) durante más de 1 minuto."

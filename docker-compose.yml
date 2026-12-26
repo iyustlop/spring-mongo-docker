@@ -64,5 +64,9 @@ services:
       - MONGODB_USERNAME=${MONGODB_USER}
       - MONGODB_PASSWORD=${MONGODB_PASSWORD}
       - MONGODB_DATABASE=${MONGODB_DATABASE}
+      # application.yml usa localhost por defecto; dentro de Compose apuntamos al servicio mongodb.
+      # Spring Boot 4 usa spring.mongodb.* (spring.data.mongodb.* ya no se enlaza).
+      - SPRING_MONGODB_URI=mongodb://${MONGODB_USER}:${MONGODB_PASSWORD}@mongodb:27017/${MONGODB_DATABASE}?authSource=admin
+      - SPRING_MONGODB_DATABASE=${MONGODB_DATABASE}
     links:
       - prometheus

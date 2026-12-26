@@ -1,8 +1,9 @@
 spring:
-  data:
-    mongodb:
-      uri: mongodb://localhost:27017
-      database: elolivar
+  application:
+    name: manufacturer
+  mongodb:
+    uri: mongodb://localhost:27017
+    database: elolivar
 management:
   endpoint:
     health:
@@ -11,5 +12,11 @@ management:
     web:
       exposure:
         include: '*'
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
 server:
   port: 8080

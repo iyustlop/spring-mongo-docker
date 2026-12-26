@@ -60,8 +60,8 @@ La configuración principal está en `src/main/resources/application.yml`:
 
 | Propiedad | Valor por defecto |
 |---|---|
-| `spring.data.mongodb.uri` | `mongodb://localhost:27017` |
-| `spring.data.mongodb.database` | `elolivar` |
+| `spring.mongodb.uri` | `mongodb://localhost:27017` |
+| `spring.mongodb.database` | `elolivar` |
 | `server.port` | `8080` |
 | `management.endpoints.web.exposure.include` | `*` (todos los endpoints de Actuator) |
 
@@ -78,8 +78,10 @@ MONGODB_DATABASE=admin
 La conexión que usa la aplicación se define en `application.yml`. Para sobreescribirla sin modificar código, utiliza la variable estándar de Spring Boot:
 
 ```bash
-export SPRING_DATA_MONGODB_URI="mongodb://admin:admin@localhost:27017/elolivar?authSource=admin"
+export SPRING_MONGODB_URI="mongodb://admin:admin@localhost:27017/elolivar?authSource=admin"
 ```
+
+> Spring Boot 4 usa el prefijo `spring.mongodb.*`; `spring.data.mongodb.*` (Boot 3) ya no se enlaza.
 
 ## Puesta en marcha
 
@@ -120,7 +122,7 @@ Servicios y puertos:
 
 > **Importante:** en el directorio existen `compose.yml` (devcontainer) y `docker-compose.yml` (stack completo). Docker Compose elige `compose.yml` por defecto, así que indica siempre el archivo con `-f docker-compose.yml`.
 >
-> El servicio `spring-mongo-demo` define `MONGODB_USERNAME`, `MONGODB_PASSWORD` y `MONGODB_DATABASE`, pero la aplicación lee la conexión de `application.yml`. Si ejecutas la app dentro de Compose, añade `SPRING_DATA_MONGODB_URI=mongodb://<usuario>:<password>@mongodb:27017/<base-de-datos>?authSource=admin` para que apunte al contenedor `mongodb`.
+> El servicio `spring-mongo-demo` define `SPRING_MONGODB_URI=mongodb://${MONGODB_USER}:${MONGODB_PASSWORD}@mongodb:27017/${MONGODB_DATABASE}?authSource=admin` para apuntar al contenedor `mongodb` (en local, `application.yml` usa `localhost:27017`).
 >
 > MongoDB está fijado a `mongo:8.2` en ambos compose (y en los `*IT`). `mongo:latest` (26.04) y `8.0` no arrancan en el kernel del VM de Docker Desktop 7.0.x: `MongoDB cannot start: Linux kernel versions 6.19.0 through 7.0.13 have a known incompatibility` ([SERVER-121912](https://jira.mongodb.org/browse/SERVER-121912)).
 
@@ -229,7 +231,7 @@ Los tests de integración pueden tardar más la primera vez porque descargan la 
 ```bash
 docker build -t iyustlop/spring-mongo-demo:0.0.2 .
 docker run --rm -p 8090:8080 \
-  -e SPRING_DATA_MONGODB_URI="mongodb://host.docker.internal:27017/elolivar" \
+  -e SPRING_MONGODB_URI="mongodb://host.docker.internal:27017/elolivar" \
   iyustlop/spring-mongo-demo:0.0.2
 ```
 
